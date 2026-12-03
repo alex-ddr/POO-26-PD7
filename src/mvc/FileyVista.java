@@ -3,6 +3,7 @@ package mvc;
 import datos.Editorial;
 import datos.Pago;
 import datos.Reserva;
+import datos.SaldoEditorial;
 import datos.Stand;
 
 import java.time.YearMonth;
@@ -67,6 +68,33 @@ public class FileyVista {
     public void mostrarResumenPagosMes(List<Pago> pagos, YearMonth ym) {
         double total = pagos.stream().mapToDouble(Pago::getMonto).sum();
         System.out.printf("  >> Total pagado en %s: $%.2f (%d pagos)%n", ym, total, pagos.size());
+    }
+
+    public void mostrarListaEditorialesCompletadas(List<Editorial> editoriales) {
+        System.out.println("--- EDITORIALES CON RESERVACION COMPLETADA ---");
+        if (editoriales.isEmpty()) System.out.println("  (ninguna editorial ha completado el total)");
+        for (Editorial e : editoriales) System.out.println("  * " + e);
+        System.out.println();
+    }
+
+    public void mostrarListaSaldosEditoriales(List<SaldoEditorial> saldos) {
+        System.out.println("--- SALDO POR EDITORIAL (PAGO TOTAL - PAGOS PARCIALES) ---");
+        if (saldos.isEmpty()) {
+            System.out.println("  (sin registros)");
+        } else {
+            double sumaTotal = 0;
+            double sumaPagado = 0;
+            double sumaSaldo = 0;
+            for (SaldoEditorial s : saldos) {
+                System.out.println("  * " + s);
+                sumaTotal += s.getPagoTotal();
+                sumaPagado += s.getPagosParciales();
+                sumaSaldo += s.getSaldo();
+            }
+            System.out.printf("  >> Totales generales -> Pago Total: $%.2f | Pagos Parciales: $%.2f | Saldo Pendiente: $%.2f%n",
+                    sumaTotal, sumaPagado, sumaSaldo);
+        }
+        System.out.println();
     }
 
     public void mostrarSeccion(String titulo) {

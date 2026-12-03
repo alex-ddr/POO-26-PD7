@@ -8,6 +8,7 @@ import bd.StandDAO;
 import datos.Editorial;
 import datos.Pago;
 import datos.Reserva;
+import datos.SaldoEditorial;
 import datos.Stand;
 
 import java.time.YearMonth;
@@ -41,6 +42,8 @@ public class FileyModelo {
     public int crearEditorial(Editorial e)              { return editorialDAO.insertar(e); }
     public void actualizarEditorial(Editorial e)        { editorialDAO.actualizar(e); }
     public void eliminarEditorial(int id)               { editorialDAO.eliminar(id); }
+    public List<Editorial> obtenerEditorialesCompletadas() { return editorialDAO.leerCompletadas(); }
+    public List<SaldoEditorial> obtenerSaldosEditoriales() { return editorialDAO.leerSaldos(); }
 
     public List<Reserva> obtenerReservaciones()          { return reservaDAO.leerTodas(); }
     public Reserva obtenerReservaPorId(int id)           { return reservaDAO.buscarPorId(id); }

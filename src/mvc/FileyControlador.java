@@ -4,6 +4,7 @@ import datos.Editorial;
 import datos.EstadoStand;
 import datos.Pago;
 import datos.Reserva;
+import datos.SaldoEditorial;
 import datos.Stand;
 import excepciones.FileyException;
 
@@ -31,6 +32,7 @@ public class FileyControlador {
         demoCRUDEditoriales();
         demoCRUDReservas();
         demoCRUDPagos();
+        demoListadosPD7();
     }
 
     private void demoCRUDStands() {
@@ -321,6 +323,54 @@ public class FileyControlador {
         }
 
         System.out.println();
+    }
+
+    private void demoListadosPD7() {
+        vista.mostrarSeccion("LISTADOS DE EDITORIALES Y SALDOS (PD7)");
+
+        List<Editorial> completadas = modelo.obtenerEditorialesCompletadas();
+        vista.mostrarListaEditorialesCompletadas(completadas);
+
+        List<SaldoEditorial> saldos = modelo.obtenerSaldosEditoriales();
+        vista.mostrarListaSaldosEditoriales(saldos);
+
+        if (completadas.isEmpty()) {
+            Reserva reservaPendiente = null;
+            for (Reserva r : modelo.obtenerReservaciones()) {
+                if (r.getCostoTotalAcordado() - r.getMontoPagado() > 1e-9) {
+                    reservaPendiente = r;
+                    break;
+                }
+            }
+
+            if (reservaPendiente != null) {
+                double restante = reservaPendiente.getCostoTotalAcordado() - reservaPendiente.getMontoPagado();
+                vista.mostrarMensaje(String.format(
+                    "Simulando liquidacion de Reserva #%d (%s) con abono de $%.2f...",
+                    reservaPendiente.getId(), reservaPendiente.getEditorial().getNombre(), restante
+                ));
+
+                int idPagoLiquidacion = -1;
+                try {
+                    Pago liquidacion = new Pago(0, reservaPendiente, restante, LocalDate.now(), "Liquidacion demo PD7");
+                    idPagoLiquidacion = modelo.registrarPago(liquidacion);
+
+                    vista.mostrarListaEditorialesCompletadas(modelo.obtenerEditorialesCompletadas());
+                    vista.mostrarListaSaldosEditoriales(modelo.obtenerSaldosEditoriales());
+                } catch (FileyException ex) {
+                    vista.mostrarError(ex.getMessage());
+                } finally {
+                    if (idPagoLiquidacion > 0) {
+                        try {
+                            modelo.eliminarPago(idPagoLiquidacion);
+                            vista.mostrarMensaje("Pago temporal de liquidacion ID " + idPagoLiquidacion + " revertido para mantener BD limpia.");
+                        } catch (FileyException ex) {
+                            vista.mostrarError(ex.getMessage());
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private List<Reserva> crearReservaTemporalParaPagos() {

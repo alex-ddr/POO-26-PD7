@@ -1,6 +1,7 @@
 package bd;
 
 import datos.Editorial;
+import datos.SaldoEditorial;
 import excepciones.ConexionException;
 import excepciones.EditorialNoEncontradaException;
 
@@ -93,6 +94,59 @@ public class EditorialDAO {
         } catch (SQLException e) {
             throw new ConexionException("Error eliminando editorial ID " + id + ": " + e.getMessage(), e);
         }
+    }
+
+    public List<Editorial> leerCompletadas() {
+        List<Editorial> lista = new ArrayList<>();
+        String sql = "SELECT e.id, e.nombre, e.correo_contacto "
+                   + "FROM editoriales e "
+                   + "INNER JOIN reservaciones r ON e.id = r.editorial_id "
+                   + "GROUP BY e.id, e.nombre, e.correo_contacto "
+                   + "HAVING COUNT(r.id) > 0 "
+                   + "   AND SUM(r.costo_total_acordado - r.monto_pagado) <= 0.000001 "
+                   + "ORDER BY e.id";
+
+        try (Connection conn = ConexionBD.obtenerConexion();
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+
+            while (rs.next()) {
+                lista.add(mapear(rs));
+            }
+
+        } catch (SQLException e) {
+            throw new ConexionException("Error leyendo editoriales completadas: " + e.getMessage(), e);
+        }
+        return lista;
+    }
+
+    public List<SaldoEditorial> leerSaldos() {
+        List<SaldoEditorial> lista = new ArrayList<>();
+        String sql = "SELECT e.id, e.nombre, e.correo_contacto, "
+                   + "COUNT(r.id) AS cantidad_reservaciones, "
+                   + "COALESCE(SUM(r.costo_total_acordado), 0) AS pago_total, "
+                   + "COALESCE(SUM(r.monto_pagado), 0) AS pagos_parciales "
+                   + "FROM editoriales e "
+                   + "LEFT JOIN reservaciones r ON e.id = r.editorial_id "
+                   + "GROUP BY e.id, e.nombre, e.correo_contacto "
+                   + "ORDER BY e.id";
+
+        try (Connection conn = ConexionBD.obtenerConexion();
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+
+            while (rs.next()) {
+                Editorial editorial = mapear(rs);
+                int cantidad = rs.getInt("cantidad_reservaciones");
+                double pagoTotal = rs.getDouble("pago_total");
+                double pagosParciales = rs.getDouble("pagos_parciales");
+                lista.add(new SaldoEditorial(editorial, cantidad, pagoTotal, pagosParciales));
+            }
+
+        } catch (SQLException e) {
+            throw new ConexionException("Error leyendo saldos de editoriales: " + e.getMessage(), e);
+        }
+        return lista;
     }
 
     private Editorial mapear(ResultSet rs) throws SQLException {
